@@ -1,5 +1,7 @@
 # Notion Time Tracker v2
 
+Doc utilisateur Notion : https://app.notion.com/p/3c9d061927098110854fd811505b1815
+
 Extension Chrome/Edge (Manifest V3) de suivi du temps de travail, écrivant chaque session dans
 Notion. Recodage v2 propre de la v1 (`4.9.4`). Documentation d'origine dans `docs/`, design validé dans
 `docs/superpowers/specs/2026-07-13-notion-timer-v2-design.md`.
