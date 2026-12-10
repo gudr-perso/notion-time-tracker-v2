@@ -1,7 +1,7 @@
 # CAP Temps - Notion Time Tracker — État du projet & comment continuer
 
 > Point de reprise. Lis ce fichier en premier quand tu rouvres le projet.
-> Dernière mise à jour : 2026-10-23.
+> Dernière mise à jour : 2026-12-10.
 
 **Version courante : `5.8.0`** — source de vérité = `manifest.json` (reflet ici, historique dans `docs/VERSIONS.md`).
 
@@ -273,15 +273,15 @@ course `loadAllTasks` / `loadLightTasks` en **v5.3.2** — cf. plus haut.)*
 
 ## Prochaine action
 
-1. **Vérifier la v5.3.2 en chargeant l'extension** (le popup n'est pas couvert par les tests) : ouvrir le
-   popup et **taper aussitôt** dans la recherche, sans attendre l'affichage de la liste → une tâche située
-   hors des 20 premières doit rester trouvable, la liste affichée doit correspondre à la saisie, et les
-   favoris doivent porter le nom de leur tâche (pas « Favori »).
+1. **Sécurité** : appliquer le correctif d'échappement de `renderSchedule` — cf. `docs/SECURITY.md`.
 2. Décider du point « favoris 1 clic vs commentaire obligatoire » ci-dessus.
 3. Décider du garde-fou `[hidden]` (test de contrôle statique) — cf. « Idées non tranchées ».
 4. **En terminal** : installer le plugin `security-guidance` (`/plugin install …` + `/reload-plugins`) — cf.
    « Outillage & sécurité » ci-dessus.
-5. **Sécurité** : appliquer le correctif d'échappement de `renderSchedule` — cf. `docs/SECURITY.md`.
+
+> L'ancien point « vérifier la v5.3.2 au navigateur » est **retiré** : cette version est livrée et en service
+> depuis cinq versions, et la dernière en date (**5.8.0**) a bien été vérifiée au navigateur — cf.
+> `docs/VERSIONS.md` § 5.8.0, « Notes ». Rien n'est donc en attente de vérification côté popup/config.
 
 ## Carte du code
 
@@ -304,14 +304,15 @@ Le cadrage complet est dans **`CLAUDE.md`**. Rappels clés :
    (2026-07-17). Vérifier **dans les deux sens** si le local est en retard **ou en avance** sur le remote.
 2. Node.js requis (non fourni par la synchro). `npm install` (deps = Vitest en devDependency ; `node_modules/`
    git-ignored — il peut arriver par pCloud, mais reste inutilisable sans Node).
-3. `npm test` → doit afficher `121 passed`.
+3. `npm test` → doit afficher `186 passed` (11 fichiers).
 4. **Charger l'extension** : `chrome://extensions` → mode développeur → « Charger l'extension non empaquetée »
    → sélectionner le **dossier racine** (celui du `manifest.json`). Recharger avec ↻ après chaque modif ;
    console du service worker via son lien dédié.
 
 ## Git / remote
 
-- Remote : `https://github.com/gudr-perso/notion-time-tracker-v2.git`, branche `main`. **v5.3.2 poussée** (2026-07-17).
+- Remote : `https://github.com/gudr-perso/notion-time-tracker-v2.git`, branche `main`. **v5.8.0 poussée**
+  (2026-10-23) ; dernier commit distant : `docs:` lien de la doc utilisateur Notion dans `CLAUDE.md` (2026-11-26).
 - **Identité git locale** = `gudr-perso` (email noreply GitHub) — à reconfigurer sur nouveau clone (cf. `docs/EVENEMENTS.md`).
 - **Pousser à chaque release** : pCloud sauvegarde les fichiers, **pas l'historique** — seul GitHub fait office de
   sauvegarde. Une version « livrée » mais non poussée meurt avec la machine (cf. `docs/EVENEMENTS.md` 2026-07-17).
