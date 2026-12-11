@@ -38,7 +38,7 @@ async function main() {
   });
 
   try {
-    await initTimer(config);
+    await initTimer(config, { onSessionsReloaded: invalidateStats });
   } catch (e) {
     // Sans ce filet, une erreur Notion (token révoqué, base départagée, propriété de filtre
     // renommée…) devenait une unhandled rejection : liste vide et popup muet. On affiche le

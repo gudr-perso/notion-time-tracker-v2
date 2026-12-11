@@ -169,6 +169,8 @@ textarea.input { resize:vertical; min-height:56px; }
 .stats-range { font-weight:600; min-width:96px; text-align:center; }
 .sm-arrow { background:var(--bg-elev); border:1px solid var(--border); color:var(--text); width:28px; height:28px; border-radius:6px; cursor:pointer; }
 .sm-arrow:disabled { opacity:.4; cursor:default; }
+/* ↻ : glyphe plus petit que les chevrons, recentré dans le même carré de 28 px. */
+#stats-refresh { font-size:14px; line-height:1; }
 .stats-custom { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
 /* L'attribut [hidden] doit l'emporter sur le display:flex ci-dessus. */
 .stats-custom[hidden] { display:none; }

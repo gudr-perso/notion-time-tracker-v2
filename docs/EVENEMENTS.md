@@ -10,6 +10,35 @@
 
 ---
 
+## 2026-12-11 — Une session bien écrite dans Notion reste invisible dans les Stats du jour
+
+- **Contexte** : un jeudi rattrapé le lendemain soir par saisie manuelle (session 15:20 → 16:00, créée
+  dans Notion à 21:52). L'onglet Stats, période **Jour** sur ce jeudi, continue d'afficher le total
+  d'avant.
+- **Erreur** : aucun message. Ni exception, ni erreur Notion, ni `stats-error` — l'onglet affiche
+  simplement **`03:15` là où Notion contient `04:30`**. C'est tout le piège : rien ne signale la panne.
+- **Hypothèses écartées, dans l'ordre** :
+  1. *Donnée incomplète côté Notion* → la ligne porte `Début/Fin session`, la relation Tâches, le
+     `TaskID` et le projet entre crochets, **identiques en structure** aux sessions du matin qui, elles,
+     s'affichent.
+  2. *Bornes du filtre de dates* (`on_or_after` / `on_or_before` avec offset local) → la ligne tombe dans
+     la plage sous toute sémantique plausible de l'API.
+  3. *Agrégation* → `aggregate` **rejouée hors extension** (Node, `TZ=Europe/Paris`) avec les vraies
+     lignes du jour lues dans Notion : elle rend `04:30`, dont `01:15` sur le projet concerné. Le chemin
+     de lecture était donc sain de bout en bout.
+- **Action** : puisque la donnée est juste et le calcul correct, le coupable est **ce qui sert la
+  donnée**. `fetchAggregate` mémorise chaque plage dans `S.cache`, et `invalidateStats()` n'était
+  appelée **qu'au clic sur l'onglet Stats** (`popup/popup.js`) : `‹ ›` comme Jour/Semaine/Mois passent
+  tous par `refresh()` → `fetchAggregate` → cache. Correctif en trois temps : péremption du cache
+  (`core/stats-cache.js`, 60 s, horloge injectable), **bouton ↻** dans la barre de période, et
+  invalidation branchée sur `helpers.reloadRecent` — l'entonnoir que traverse **toute** écriture de
+  session (stop, saisie manuelle, congé, favori).
+- **Résultat** : v5.8.1, 196 tests verts ; bouton vérifié au rendu `file://` (28 × 28, aligné sur `›`).
+- **Leçon** : quand la donnée est juste **et** que le calcul rejoué donne le bon résultat, le bug est
+  dans ce qui sert la donnée. Et un cache de lecture a besoin de **trois** sorties — une péremption, un
+  geste utilisateur explicite, une invalidation à l'écriture. Avec une seule (ici le clic d'onglet), il
+  suffit d'un chemin de navigation plausible pour rester coincé dessus sans le moindre message d'erreur.
+
 ## 2026-07-24 — Saisie manuelle : le report du jour début→fin ne marchait qu'au 1ᵉʳ changement
 
 - **Contexte** : v5.7.5. Nouvelle commodité — en saisie manuelle, changer la **date de début** doit reporter ce jour

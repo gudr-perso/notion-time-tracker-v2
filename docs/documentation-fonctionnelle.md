@@ -315,6 +315,13 @@ affichée (ex. « 14 juil. – 20 juil. » ou « juillet 2026 ») s'affiche au c
 **‹ précédent** / **suivant ›** qui décalent la période d'un jour, d'une semaine ou d'un mois (désactivées en
 mode Perso, qui se navigue via les sélecteurs de date).
 
+À droite de `suivant ›`, le bouton **↻ Rafraîchir depuis Notion** relit les sessions et recalcule la période
+affichée (**grisé** en mode Perso tant que la plage « du … au … » n'a pas été validée par **OK**). C'est le geste à faire après avoir **modifié une session directement dans Notion** alors que la fenêtre
+de l'extension est restée ouverte. Les chiffres se mettent par ailleurs à jour **tout seuls** après chaque session
+enregistrée depuis l'extension (chronomètre arrêté, saisie manuelle, congé, favori), et une période consultée il y
+a **plus d'une minute** est de toute façon relue. Les périodes vues il y a moins d'une minute sont réaffichées de
+mémoire, sans attendre Notion.
+
 ### 4.2 Carte objectif
 
 Un **anneau de progression** affiche le temps travaillé sur la période au centre, avec l'objectif en sous-texte

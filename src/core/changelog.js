@@ -15,6 +15,18 @@ export const MAX_ENTREES = 10;
 
 export const CHANGELOG = [
   {
+    version: '5.8.1',
+    date: '2026-12-11',
+    resume: 'Les statistiques se rafraîchissent enfin : un bouton ↻, et une remise à jour automatique après chaque session enregistrée.',
+    ajoute: [
+      { titre: 'Bouton ↻', texte: 'à droite des flèches de période, dans l’onglet Stats : il relit vos sessions dans Notion et recalcule la période affichée. C’est le geste à faire quand vous venez de modifier une session directement dans Notion.' },
+    ],
+    modifie: [],
+    corrige: [
+      { titre: 'Statistiques figées sur une période déjà consultée', texte: 'une session enregistrée pendant que la fenêtre restait ouverte n’apparaissait pas dans les chiffres : revenir sur la période réaffichait la version mémorisée au premier passage, et reculer d’un jour pour revenir ensuite ne changeait rien. Les chiffres se remettent désormais à jour tout seuls après chaque enregistrement, et une période consultée il y a plus d’une minute est systématiquement relue dans Notion.' },
+    ],
+  },
+  {
     version: '5.8.0',
     date: '2026-10-23',
     resume: 'La configuration gagne un onglet « Mises à jour » : les dix dernières versions, expliquées simplement.',

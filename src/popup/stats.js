@@ -3,6 +3,7 @@ import { queryAll, getPage } from '../core/notion-api.js';
 import { sessionFromPage, taskFromPage, titleWithProject } from '../core/mapping.js';
 import { formatDuration, toNotionDate } from '../core/time.js';
 import { periodRange, aggregate, isVacationSession } from '../core/stats.js';
+import { createStatsCache } from '../core/stats-cache.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -13,7 +14,7 @@ const S = {
   kind: 'week', ref: new Date(),
   custom: { from: null, to: null },
   vacation: { vacationTaskId: null, vacationName: null },
-  cache: new Map(),        // clé de plage → aggregate
+  cache: createStatsCache(), // clé de plage → aggregate, péremption 1 min
   loaded: false,
 };
 
@@ -54,7 +55,10 @@ async function loadVacationTask() {
 
 async function fetchAggregate(range) {
   const key = cacheKey(range);
-  if (S.cache.has(key)) return S.cache.get(key);
+  // Une seule lecture : un has() suivi d'un get() pourrait tomber de part et d'autre de la
+  // milliseconde de péremption et rendre undefined. `aggregate` rend toujours un objet.
+  const enCache = S.cache.get(key);
+  if (enCache) return enCache;
   const filter = {
     and: [
       { property: S.timeFields.startDate, date: { on_or_after: toNotionDate(range.start) } },
@@ -132,13 +136,28 @@ function renderProjects(agg) {
   }).join('');
 }
 
+// ‹ › sont toujours grisés en Perso (la plage s'y navigue par les dates) ; ↻ ne l'est que tant
+// qu'aucune plage n'y a été appliquée — sans quoi il serait actif mais sans rien à relire.
+function syncNavButtons() {
+  const custom = S.kind === 'custom';
+  $('stats-prev').disabled = $('stats-next').disabled = custom;
+  $('stats-refresh').disabled = custom && !(S.custom.from && S.custom.to);
+}
+
+// Numéro de la demande en cours : une réponse arrivée après qu'une autre période a été demandée
+// peindrait ses chiffres sous le libellé de cette autre période (le libellé, lui, est posé avant
+// l'attente). Seule la demande la plus récente a le droit de rendre.
+let refreshSeq = 0;
+
 async function refresh() {
+  const seq = ++refreshSeq;
   const range = currentRange();
   $('stats-range').textContent = range.label;
-  $('stats-prev').disabled = $('stats-next').disabled = S.kind === 'custom';
+  syncNavButtons();
   show('stats-loading');
   try {
     const agg = await fetchAggregate(range);
+    if (seq !== refreshSeq) return;
     const empty = agg.workedMs === 0 && agg.congeMs === 0;
     if (empty) { show('stats-empty'); return; }
     renderObjective(agg);
@@ -146,6 +165,7 @@ async function refresh() {
     renderProjects(agg);
     show('stats-content');
   } catch (e) {
+    if (seq !== refreshSeq) return;  // échec d'une demande dépassée : ne pas écraser l'écran courant
     $('stats-error').textContent = `Erreur : ${e.message}`;
     show('stats-error');
   }
@@ -161,14 +181,23 @@ function wireOnce() {
     S.kind = btn.dataset.kind;
     [...$('stats-seg').children].forEach((b) => b.classList.toggle('on', b === btn));
     $('stats-custom').hidden = S.kind !== 'custom';
-    $('stats-prev').disabled = $('stats-next').disabled = S.kind === 'custom';
+    syncNavButtons();
     if (S.kind !== 'custom') refresh();
   });
   $('stats-prev').addEventListener('click', () => { shift(-1); refresh(); });
   $('stats-next').addEventListener('click', () => { shift(1); refresh(); });
+  // Seul geste qui refrappe Notion à coup sûr : ‹ › et Jour/Semaine/Mois peuvent servir une
+  // période déjà en cache (tant qu'elle n'est pas périmée).
+  $('stats-refresh').addEventListener('click', () => {
+    // Même garde que « OK » : en mode Perso sans les deux dates, la plage vaut « ? → ? ».
+    if (S.kind === 'custom' && !(S.custom.from && S.custom.to)) return;
+    invalidateStats();
+    refresh();
+  });
   $('stats-apply').addEventListener('click', () => {
     S.custom.from = $('stats-from').value || null;
     S.custom.to = $('stats-to').value || null;
+    syncNavButtons();  // la plage appliquée réactive ↻
     if (S.custom.from && S.custom.to) refresh();
   });
 }

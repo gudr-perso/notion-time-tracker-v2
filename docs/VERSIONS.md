@@ -6,6 +6,45 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/). Version =
 > Numérotation : le projet reprend l'historique personnel de la v1 (`4.9.4`). Le recodage propre,
 > nommé « v2 » en interne, est diffusé à partir de **5.0.0** (continuité de version côté utilisateur).
 
+## [5.8.1] — 2026-12-11
+
+L'onglet **Stats** servait un cache de période que **presque rien ne vidait** : une session écrite
+pendant que le popup restait ouvert (par l'extension ou directement dans Notion) n'apparaissait pas
+dans les chiffres, et le geste naturel de rafraîchissement — reculer d'un jour puis revenir — retombait
+sur la valeur mémorisée. Trois sorties sont ajoutées au cache : une péremption, un bouton, une
+invalidation à l'écriture.
+
+### Ajouté
+- **Bouton ↻** (`#stats-refresh`) dans la barre de période, à droite de `›` : vide le cache puis
+  relance `refresh()`. Seul geste qui refrappe Notion à coup sûr. Même gabarit que les chevrons
+  (`.sm-arrow`, 28 × 28), glyphe réduit à 14 px pour un centrage optique. **Grisé** tant qu'aucune
+  plage n'est appliquée en mode Perso — sans quoi il serait actif sans rien à relire ; l'état des
+  trois boutons de navigation est désormais tenu en un seul endroit (`syncNavButtons`).
+- **Nouveau module pur `core/stats-cache.js`** : `createStatsCache({ ttlMs, now })` → `get` / `has` /
+  `set` / `clear` / `size`. Horloge **injectable** (tests sans timer réel), entrée périmée purgée à la
+  lecture, `has` distinguant une valeur falsy mémorisée d'une absence. `STATS_CACHE_TTL_MS` = 60 000 ms.
+  `test/stats-cache.test.js`, +10 tests (**196 verts**).
+
+### Modifié
+- `popup/stats.js` : le cache `Map` devient un `createStatsCache()` — toute période consultée il y a
+  plus d'une minute est relue dans Notion plutôt que resservie.
+- `popup/timer.js` : signature `initTimer(config, { onSessionsReloaded })`. Toute écriture de session
+  (stop, saisie manuelle, congé, favori) se termine par `helpers.reloadRecent()` — seul entonnoir
+  commun —, désormais enveloppé pour prévenir l'appelant. `popup/popup.js` y branche `invalidateStats`.
+
+### Corrigé
+- **Stats figées sur une période déjà affichée** : `invalidateStats()` n'était appelée **qu'au clic sur
+  l'onglet Stats**. Les flèches `‹ ›` et les boutons Jour / Semaine / Mois passent tous par `refresh()`
+  → `fetchAggregate` → cache : une session enregistrée entre-temps restait invisible pour toute la durée
+  d'ouverture du popup. Diagnostic complet — y compris ce qui a été **écarté** (données Notion, bornes du
+  filtre de dates, agrégation rejouée hors extension) — dans `docs/EVENEMENTS.md` (2026-12-11).
+- **Rendu d'une période sous le libellé d'une autre** : `refresh()` posait le libellé **avant**
+  d'attendre Notion et rendait sans vérifier qu'il était toujours la demande en cours. Deux
+  rafraîchissements rapprochés (↻ puis `‹`) pouvaient laisser la réponse la plus lente écraser
+  l'écran de la plus récente — chiffres d'une semaine sous le libellé d'une autre, sans état
+  d'erreur. Un **numéro de demande** (`refreshSeq`) donne désormais le droit de rendre à la seule
+  demande la plus récente, succès comme échec.
+
 ## [5.8.0] — 2026-10-23
 
 La page de configuration passe en **deux onglets** (« Paramètres » / « Mises à jour »), le second

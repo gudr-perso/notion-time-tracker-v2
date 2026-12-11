@@ -138,7 +138,7 @@ function onSearch() {
   })();
 }
 
-export async function initTimer(config) {
+export async function initTimer(config, { onSessionsReloaded = () => {} } = {}) {
   T.config = config;
   T.token = config.notionToken;
   T.tasksFields = config.tasksDb.fields;
@@ -159,6 +159,18 @@ export async function initTimer(config) {
   wireActions(T, helpers);
   wireManual(T, helpers);
   wireRecent(T, helpers);
+
+  // Toute écriture de session (stop, saisie manuelle, congé, favori) se termine par reloadRecent :
+  // c'est le seul entonnoir commun, donc le point où prévenir l'onglet Stats que Notion a changé —
+  // sans quoi il resservait la période déjà chargée et la session tout juste écrite restait
+  // invisible. Appelé aussi une fois à l'init, sur un cache vide : sans effet.
+  const rechargerSessions = helpers.reloadRecent;
+  // `finally` : l'écriture Notion a déjà eu lieu quand reloadRecent est appelée. Si ce rechargement
+  // échoue (réseau, 429), le cache Stats doit être invalidé quand même, sinon le bug revient par
+  // le seul chemin d'erreur.
+  helpers.reloadRecent = async () => {
+    try { await rechargerSessions(); } finally { onSessionsReloaded(); }
+  };
 
   // Le re-rendu des favoris qui suivait cet appel est désormais fait par publishTasks, à chaque
   // publication de T.tasks : le rendu de wireManual tombe sur une liste vide, et loadLightTasks

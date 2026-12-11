@@ -1,9 +1,9 @@
 # CAP Temps - Notion Time Tracker — État du projet & comment continuer
 
 > Point de reprise. Lis ce fichier en premier quand tu rouvres le projet.
-> Dernière mise à jour : 2026-12-10.
+> Dernière mise à jour : 2026-12-11.
 
-**Version courante : `5.8.0`** — source de vérité = `manifest.json` (reflet ici, historique dans `docs/VERSIONS.md`).
+**Version courante : `5.8.1`** — source de vérité = `manifest.json` (reflet ici, historique dans `docs/VERSIONS.md`).
 
 ---
 
@@ -21,7 +21,7 @@ L'onglet **Stats** est **livré en v5.2.0**.
 | **Onglet Timer** (start/pause/stop, stop-at, saisie manuelle, congés, favoris, récents) | ✅ |
 | **Service worker** (badge + notifications via `chrome.alarms`) | ✅ |
 | **Thème clair / sombre** (bascule persistée) | ✅ |
-| **Socle `core/` testé** (`time`, `mapping`, `notion-api`, `storage`, `stats`, `schedule`, `fav-presets`, `fav-icons`, `schema-injection`, `config-io`, `tasks-query`, `changelog`) | ✅ **186 tests verts** |
+| **Socle `core/` testé** (`time`, `mapping`, `notion-api`, `storage`, `stats`, `schedule`, `fav-presets`, `fav-icons`, `schema-injection`, `config-io`, `tasks-query`, `changelog`, `stats-cache`) | ✅ **196 tests verts** |
 | **Onglet Stats** | ✅ v5.2.0 |
 | **Favoris : couleur + picto** | ✅ v5.3.0 |
 | **Export / import de la config** | ✅ v5.4.0 |
@@ -38,10 +38,21 @@ L'onglet **Stats** est **livré en v5.2.0**.
 | **Sessions récentes : commentaire affiché (italique, ligne d'horaire)** | ✅ v5.7.6 |
 | **Saisie manuelle enchaînée : le début repart de la fin enregistrée** | ✅ v5.7.7 |
 | **Config en 2 onglets + onglet « Mises à jour » (10 dernières versions, pastille)** | ✅ v5.8.0 |
+| **Stats rafraîchissables : bouton ↻, cache à péremption, invalidation à l'écriture** | ✅ v5.8.1 |
 
-**Tests** : `npm test` → `186 passed (11 files)`.
+**Tests** : `npm test` → `196 passed (12 files)`.
 
 ## Features / demandes — suivi
+
+### ✅ Faites (v5.8.1)
+- **Stats figées : le cache de période avait une seule sortie** — une session enregistrée pendant que le
+  popup restait ouvert n'apparaissait pas dans l'onglet Stats, et reculer d'un jour pour revenir ne
+  changeait rien (`‹ ›` et Jour/Semaine/Mois passent par le cache). `invalidateStats()` n'était appelée
+  qu'au **clic sur l'onglet**. Trois sorties désormais : **péremption** 60 s (nouveau module pur
+  `core/stats-cache.js`, horloge injectable), **bouton ↻** dans la barre de période, et **invalidation
+  après chaque écriture** de session, branchée sur `helpers.reloadRecent` via
+  `initTimer(config, { onSessionsReloaded })`. +10 tests (196 verts).
+  Diagnostic — et surtout les trois pistes **écartées** — dans `docs/EVENEMENTS.md` (2026-12-11).
 
 ### ✅ Faites (v5.8.0)
 - **Onglet « Mises à jour » dans la config** — la page passe en deux onglets (« Paramètres » /
@@ -304,7 +315,7 @@ Le cadrage complet est dans **`CLAUDE.md`**. Rappels clés :
    (2026-07-17). Vérifier **dans les deux sens** si le local est en retard **ou en avance** sur le remote.
 2. Node.js requis (non fourni par la synchro). `npm install` (deps = Vitest en devDependency ; `node_modules/`
    git-ignored — il peut arriver par pCloud, mais reste inutilisable sans Node).
-3. `npm test` → doit afficher `186 passed` (11 fichiers).
+3. `npm test` → doit afficher `196 passed` (12 fichiers).
 4. **Charger l'extension** : `chrome://extensions` → mode développeur → « Charger l'extension non empaquetée »
    → sélectionner le **dossier racine** (celui du `manifest.json`). Recharger avec ↻ après chaque modif ;
    console du service worker via son lien dédié.

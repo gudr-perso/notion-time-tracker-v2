@@ -302,6 +302,20 @@ congés. `schedule = { mon:{am:[deb,fin]|null, pm:…}, … }`, heures en `"HH:M
   total des heures de congé, `remainingMs = max(0, objectiveMs − workedMs)`, `progress = workedMs / objectiveMs`
   (ou `null` si aucun objectif), `perProject` trié par durée décroissante avec `ratio` (part du temps total).
 
+### `core/stats-cache.js` — cache mémoire à péremption (pur)
+
+- **`createStatsCache({ ttlMs = STATS_CACHE_TTL_MS, now = () => Date.now() })`** : fabrique un cache
+  `get` / `has` / `set` / `clear` / `size` au-dessus d'une `Map`. Une entrée lue au-delà de `ttlMs` est
+  **purgée à la lecture** et traitée comme absente — pas de minuterie, donc rien à nettoyer. `has`
+  distingue une valeur **falsy mémorisée** (`0`, `''`) d'une absence, ce que `get` seul ne permet pas ;
+  `set` rend la valeur posée, pour s'enchaîner.
+- **`STATS_CACHE_TTL_MS`** = `60_000`. Valeur de compromis : assez courte pour qu'une session écrite
+  ailleurs (directement dans Notion) remonte d'elle-même, assez longue pour qu'un aller-retour `‹ ›` ne
+  refrappe pas l'API à chaque clic.
+- L'**horloge est injectable** (`now`) : les tests pilotent le temps sans timer réel ni `vi.useFakeTimers`.
+- Raison d'être : le cache de `popup/stats.js` n'avait qu'une seule sortie (le clic sur l'onglet Stats),
+  ce qui rendait invisible une session enregistrée popup ouvert. Cf. `EVENEMENTS.md` (2026-12-11).
+
 ### `background/service-worker.js` — badge + notifications
 
 - **Badge** : `setBadge(state)` affiche 🟢 (running) / ⏸️ (paused) / vide (idle). Mis à jour sur messages du popup
@@ -355,8 +369,14 @@ que Chrome ait figé la hauteur → bas coupé et inatteignable (cf. `docs/EVENE
   dépend** (`applyFilter`, `helpers.renderFavorites`), car la liste est publiée jusqu'à **deux** fois (léger puis
   complet) et le léger peut ne jamais publier. Y ajouter un `await` casserait l'atomicité dont dépend `allLoaded` ;
   tout nouveau rendu lisant `T.tasks` s'accroche ici, pas dans `initTimer`. Cf. `docs/EVENEMENTS.md` (2026-07-17).
-- `initTimer(config)` : remplit l'état, câble la liste/recherche/boutons d'ouverture, puis délègue à
-  `wireActions` / `wireManual` / `wireRecent` via un objet `helpers` partagé.
+- `initTimer(config, { onSessionsReloaded })` : remplit l'état, câble la liste/recherche/boutons d'ouverture,
+  puis délègue à `wireActions` / `wireManual` / `wireRecent` via un objet `helpers` partagé.
+- **Crochet `onSessionsReloaded`** : juste après `wireRecent`, `helpers.reloadRecent` est **enveloppé** —
+  `async () => { await rechargerSessions(); onSessionsReloaded(); }`. C'est le seul entonnoir commun à toutes les
+  écritures de session (stop, saisie manuelle, congé, favori : toutes finissent par `helpers.reloadRecent()`), donc
+  le bon point pour prévenir l'onglet Stats que Notion a changé ; `popup/popup.js` y branche `invalidateStats`.
+  L'enveloppe tient parce que les modules appellent `helpers.reloadRecent()` **par propriété**, résolue à l'appel.
+  Appelé aussi une fois à l'init, sur un cache vide : sans effet.
 
 ### `popup/timer-actions.js` — cycle de vie d'une session
 
@@ -423,8 +443,8 @@ que Chrome ait figé la hauteur → bas coupé et inatteignable (cf. `docs/EVENE
 
 - État module `S` : `kind` (`'day'|'week'|'month'|'custom'`), `ref` (date de référence pour le décalage
   précédent/suivant), `custom` (plage `{from,to}` en mode Perso), `vacation` (`vacationTaskId`/`vacationName`
-  résolus), et un **cache mémoire** (`Map`, clé = `kind` + bornes de la plage) pour éviter de requêter Notion deux
-  fois la même plage pendant la session du popup.
+  résolus), et un **cache mémoire à péremption** (`createStatsCache()` de `core/stats-cache.js`, clé = `kind` +
+  bornes de la plage) pour éviter de requêter Notion deux fois la même plage **dans la minute** qui suit.
 - **`initStats(config)`** : appelée **paresseusement**, au premier affichage de l'onglet (câblé dans
   `popup/popup.js`, `if (tab.dataset.tab === 'stats') initStats(config)`), pas au démarrage du popup. Câble les
   écouteurs une seule fois (`wireOnce`), résout la tâche congés (`loadVacationTask`, via `getPage` + repli sur le
@@ -441,9 +461,16 @@ que Chrome ait figé la hauteur → bas coupé et inatteignable (cf. `docs/EVENE
   `toNotionDate`), convertit chaque page en `Session` (`sessionFromPage`), puis appelle `aggregate` de
   `core/stats.js` avec `isVacationSession`, les heures hebdo **et le planning** (`prefs.schedule`) de la config.
   Met le résultat en cache.
-  `invalidateStats()` vide ce cache ; exportée pour permettre à un appelant de forcer un recalcul après
-  l'enregistrement d'une session (non câblée à ce jour — le cache ne vit que le temps d'ouverture du popup, donc
-  l'écart ne survit pas à une réouverture).
+- **Trois sorties du cache**, et il en faut trois (une seule laissait l'onglet figé — cf. `EVENEMENTS.md`
+  2026-12-11, et la v5.8.1 dans `VERSIONS.md`) :
+  1. **péremption** 60 s, portée par `core/stats-cache.js` : une plage consultée il y a plus d'une minute est
+     relue dans Notion, même par `‹ ›` ou Jour/Semaine/Mois — qui, tous, passent par `refresh()` →
+     `fetchAggregate` et ne refrapperaient sinon jamais l'API ;
+  2. **bouton ↻** (`#stats-refresh`, câblé dans `wireOnce`) : `invalidateStats()` puis `refresh()` — seul geste
+     qui refrappe Notion à coup sûr ;
+  3. **invalidation à l'écriture** : `invalidateStats()` est exportée et branchée par `popup/popup.js` sur
+     `initTimer(config, { onSessionsReloaded: invalidateStats })`, donc déclenchée après **toute** écriture de
+     session (stop, saisie manuelle, congé, favori).
 - `renderObjective` / `renderDays` / `renderProjects` : rendu HTML de la carte objectif (anneau CSS piloté par
   une variable `--p`, détail travaillé/objectif/reste + badge congés **en jours** — `🌴 2,5 j`, décimale `,0`
   masquée), des barres du
@@ -459,6 +486,14 @@ que Chrome ait figé la hauteur → bas coupé et inatteignable (cf. `docs/EVENE
   rétrécissement → scrollbar horizontale).
 - `refresh()` : orchestre le cycle affichage → état (`stats-loading` / `stats-error` / `stats-empty` /
   `stats-content`) selon le résultat de `fetchAggregate` (vide si `workedMs === 0 && congeDays === 0`).
+  **Ordonnancement** : chaque appel prend un numéro (`const seq = ++refreshSeq`) et ne rend — succès
+  **comme** erreur — que si `seq === refreshSeq`. Sans cela, le libellé de plage étant posé *avant*
+  l'attente, une réponse lente (↻, qui va toujours au réseau) pouvait repeindre anneau, barres et
+  projets **sous le libellé d'une autre période** demandée entre-temps, sans aucun état d'erreur.
+- `syncNavButtons()` : tient l'état des trois boutons de navigation en un seul endroit (appelé par
+  `refresh`, le sélecteur de mode et « OK »). `‹ ›` grisés en mode Perso (qui se navigue par les dates) ;
+  `↻` grisé dans ce seul mode **tant qu'aucune plage n'a été appliquée** — actif, il n'aurait rien à
+  relire et resterait sans effet visible.
 
 ### `config/config.js` — page de configuration (onglet plein écran)
 
