@@ -6,6 +6,39 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/). Version =
 > Numérotation : le projet reprend l'historique personnel de la v1 (`4.9.4`). Le recodage propre,
 > nommé « v2 » en interne, est diffusé à partir de **5.0.0** (continuité de version côté utilisateur).
 
+## [5.8.2] — 2026-12-20
+
+Release de **sécurité et de robustesse**, sans nouvelle fonctionnalité : fermeture du point ouvert
+`renderSchedule` (planning importé injecté sans échappement) et parade globale contre le piège `[hidden]`.
+
+### Ajouté
+- **`sanitizeSchedule(schedule)`** dans `core/schedule.js` (pur) : ne garde que les clés de jour connues
+  (`WEEKDAY_KEYS`) et des segments `[début, fin]` au format `HH:MM` strict (00:00–23:59) ; toute autre
+  valeur devient `null`, un jour mal formé devient `{ am:null, pm:null }`, une entrée non-objet renvoie
+  `undefined`. Un planning vide `{}` reste vide (la page retombe sur `DEFAULT_SCHEDULE`, comme avant).
+- **Garde-fou statique `test/css-hidden.test.js`** : chaque feuille `.css` de `src/` doit porter la règle
+  globale `[hidden] { display:none !important; }`. Échoue pour toute feuille future qui l'oublierait.
+- +11 tests (**207 verts**, 13 fichiers).
+
+### Modifié
+- `core/config-io.js` : `parseImport` passe `prefs.schedule` par `sanitizeSchedule` (clé retirée si
+  la valeur n'est pas un objet, absente si le fichier n'en a pas).
+- `popup/popup.css` et `config/config.css` : règle globale `[hidden] { display:none !important; }` en tête
+  de feuille. Les gardes locales (`.modal-overlay[hidden]`, `.toast[hidden]`, `.stats-custom[hidden]`,
+  `#vac-range[hidden]`…) deviennent redondantes ; conservées, sans effet.
+- `.claude/settings.json` (local, non versionné) : plugin `security-guidance` retiré — doublon avec la
+  brique S&R de CAP⁴ (décision utilisateur du 2026-12-20).
+
+### Corrigé
+- **Sécurité [Bas] — planning importé non échappé** : `config/config.js` `renderSchedule` interpolait les
+  horaires dans des attributs `value="…"` via `innerHTML` sans `esc()`. Un fichier de config piégé
+  (`"><img …>`) injectait du HTML dans la page de config à chaque chargement (scripts bloqués par la CSP
+  MV3). Double correctif : `esc()` à l'affichage **et** validation à l'import.
+- **6ᵉ occurrence du piège `[hidden]`, dormante jusqu'ici** : la ligne « filtre de statuts »
+  (`#row-statusExclude`, classe `.row` en `display:grid`) restait affichée dans la config alors que
+  `config.js` la masque tant qu'aucune propriété de statut n'est choisie. Trouvée par la mesure au
+  navigateur de cette release (Playwright, `getComputedStyle`) ; corrigée par la garde globale.
+
 ## [5.8.1] — 2026-12-11
 
 L'onglet **Stats** servait un cache de période que **presque rien ne vidait** : une session écrite

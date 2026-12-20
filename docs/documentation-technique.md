@@ -229,7 +229,10 @@ jamais toucher au DOM ni à `chrome.storage` — l'appelant (`config/config.js`)
   - **le token ne vient jamais du fichier** : le retour vaut `{ ...c, notionToken: currentConfig?.notionToken ||
     '', prefs: {...} }` — le `notionToken` est réécrit **après** le spread de `c`, donc toute valeur qui
     traînerait dans le fichier importé (ancien export non nettoyé, fichier trafiqué) est **écrasée** par celui du
-    poste courant (ou `''` sur un poste neuf, jamais celui du fichier).
+    poste courant (ou `''` sur un poste neuf, jamais celui du fichier) ;
+  - **le planning (`prefs.schedule`) est validé** par `sanitizeSchedule` (`core/schedule.js`) : seuls des
+    `HH:MM` valides passent, le reste devient `null` — barrière anti-injection, car ces valeurs finissent dans
+    des attributs HTML de la page de config (v5.8.2).
 - **`exportFileName(now = new Date())`** : `notion-timer-config-AAAA-MM-JJ.json`, construit à partir des
   parties **locales** de la date (`getFullYear`/`getMonth`/`getDate`), pas de `toISOString` qui basculerait de
   date le soir selon le fuseau.
@@ -265,6 +268,9 @@ congés. `schedule = { mon:{am:[deb,fin]|null, pm:…}, … }`, heures en `"HH:M
   si jour non travaillé ou planning absent.
 - **`hasAnySchedule(schedule)`** : vrai si au moins un créneau non vide (sinon `aggregate` retombe sur le forfait).
 - **`weeklyTotalHours(schedule)`** : total hebdomadaire en heures (affiché en config).
+- **`sanitizeSchedule(schedule)`** : valide un planning d'origine externe (import). Garde les clés de
+  `WEEKDAY_KEYS` présentes et les segments `[deb, fin]` au format `HH:MM` strict ; segment invalide → `null`, jour
+  mal formé → `{am:null, pm:null}`, entrée non-objet → `undefined`, `{}` → `{}`. Appelé par `parseImport`.
 - **`segmentSpan(schedule, date, seg)`** : `seg ∈ {'am','pm'}` → `{ start, end }` (Date) du créneau ce jour-là, ou
   `null` si absent.
 - **`generateLeaveSpans(schedule, {fromDate, fromHalf, toDate, toHalf, overrides})`** : un créneau `{start,end}` par

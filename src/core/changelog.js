@@ -15,6 +15,19 @@ export const MAX_ENTREES = 10;
 
 export const CHANGELOG = [
   {
+    version: '5.8.2',
+    date: '2026-12-20',
+    resume: 'Une version de fiabilité : l’import d’une configuration est mieux contrôlé, et les zones masquées le restent.',
+    ajoute: [],
+    modifie: [
+      { titre: 'Import de configuration plus strict', texte: 'les horaires du planning sont vérifiés à l’import d’un fichier : seules des heures valides (comme 09:00 ou 17:30) sont reprises, toute autre valeur laisse la demi-journée vide. Un fichier abîmé ou modifié à la main ne peut plus perturber l’affichage de la page de configuration.' },
+    ],
+    corrige: [
+      { titre: 'Zones masquées qui pouvaient réapparaître', texte: 'certains blocs censés rester cachés (sélecteur de dates, détail des congés…) se sont déjà affichés par erreur dans des versions passées. Une protection générale empêche désormais ce type de problème sur toutes les fenêtres de l’extension.' },
+      { titre: 'Filtre de statuts affiché trop tôt', texte: 'dans la configuration, la ligne du filtre de statuts de la base des tâches s’affichait même quand aucune propriété de statut n’était choisie. Elle n’apparaît plus qu’une fois cette propriété sélectionnée.' },
+    ],
+  },
+  {
     version: '5.8.1',
     date: '2026-12-11',
     resume: 'Les statistiques se rafraîchissent enfin : un bouton ↻, et une remise à jour automatique après chaque session enregistrée.',

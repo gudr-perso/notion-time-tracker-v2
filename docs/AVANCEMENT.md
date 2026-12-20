@@ -1,9 +1,9 @@
 # CAP Temps - Notion Time Tracker — État du projet & comment continuer
 
 > Point de reprise. Lis ce fichier en premier quand tu rouvres le projet.
-> Dernière mise à jour : 2026-12-11.
+> Dernière mise à jour : 2026-12-20.
 
-**Version courante : `5.8.1`** — source de vérité = `manifest.json` (reflet ici, historique dans `docs/VERSIONS.md`).
+**Version courante : `5.8.2`** — source de vérité = `manifest.json` (reflet ici, historique dans `docs/VERSIONS.md`).
 
 ---
 
@@ -21,7 +21,7 @@ L'onglet **Stats** est **livré en v5.2.0**.
 | **Onglet Timer** (start/pause/stop, stop-at, saisie manuelle, congés, favoris, récents) | ✅ |
 | **Service worker** (badge + notifications via `chrome.alarms`) | ✅ |
 | **Thème clair / sombre** (bascule persistée) | ✅ |
-| **Socle `core/` testé** (`time`, `mapping`, `notion-api`, `storage`, `stats`, `schedule`, `fav-presets`, `fav-icons`, `schema-injection`, `config-io`, `tasks-query`, `changelog`, `stats-cache`) | ✅ **196 tests verts** |
+| **Socle `core/` testé** (`time`, `mapping`, `notion-api`, `storage`, `stats`, `schedule`, `fav-presets`, `fav-icons`, `schema-injection`, `config-io`, `tasks-query`, `changelog`, `stats-cache`) + garde CSS `[hidden]` | ✅ **207 tests verts** |
 | **Onglet Stats** | ✅ v5.2.0 |
 | **Favoris : couleur + picto** | ✅ v5.3.0 |
 | **Export / import de la config** | ✅ v5.4.0 |
@@ -39,10 +39,23 @@ L'onglet **Stats** est **livré en v5.2.0**.
 | **Saisie manuelle enchaînée : le début repart de la fin enregistrée** | ✅ v5.7.7 |
 | **Config en 2 onglets + onglet « Mises à jour » (10 dernières versions, pastille)** | ✅ v5.8.0 |
 | **Stats rafraîchissables : bouton ↻, cache à péremption, invalidation à l'écriture** | ✅ v5.8.1 |
+| **Sécurité : planning importé validé + échappé ; garde globale `[hidden]` testée** | ✅ v5.8.2 |
 
-**Tests** : `npm test` → `196 passed (12 files)`.
+**Tests** : `npm test` → `207 passed (13 files)`.
 
 ## Features / demandes — suivi
+
+### ✅ Faites (v5.8.2)
+- **Sécurité — planning importé** (point ouvert [Bas] de `docs/SECURITY.md`, fermé) : `renderSchedule`
+  échappe désormais les horaires (`esc()`), et `parseImport` les valide via le nouveau `sanitizeSchedule`
+  (`core/schedule.js`, `HH:MM` strict, sinon `null`). +8 tests.
+- **Garde globale contre le piège `[hidden]`** (idée tranchée le 2026-12-20 : oui) : règle
+  `[hidden] { display:none !important; }` en tête de `popup.css` et `config.css`, exigée par le test statique
+  `test/css-hidden.test.js` (+3 tests). Couvre d'un coup les ~26 classes « dormantes ». Cf. `docs/EVENEMENTS.md`.
+- **Décisions du 2026-12-20** : favoris soumis au commentaire obligatoire comme le reste (un favori sert à ne
+  pas chercher la tâche, pas à se passer du commentaire) ; plugin `security-guidance` **abandonné** (doublon
+  avec S&R de CAP⁴), retiré de `.claude/settings.json` ; historique git public avec noms de projets internes :
+  **risque accepté** ; bug « session restaurée sans `[projet]` » et étude Lucca laissés en l'état.
 
 ### ✅ Faites (v5.8.1)
 - **Stats figées : le cache de période avait une seule sortie** — une session enregistrée pendant que le
@@ -233,19 +246,9 @@ libellé commentaire adaptatif + validation, chargement auto des bases, param «
 corrections de layout (débordements, modale, largeur) et thème clair lisible.
 
 ### 🟡 Idées échangées, non tranchées
-- **Favoris « 1 clic » même si commentaire obligatoire** : actuellement la validation `requireComment`
-  s'applique aussi à l'enregistrement rapide par favori (sauf congés, auto-commentés). À trancher si on veut lever
-  cette contrainte pour les favoris.
 - **Hook de rappel des routines projet** : gardé **en réserve** (cf. « Automatisation » dans `CLAUDE.md`).
   À activer seulement si je constate des oublis de mise à jour EVENEMENTS/VERSIONS/AVANCEMENT.
 - **Largeur popup ajustable** : 700 px choisi, ajustable si besoin (max 800 px pour un popup Chrome).
-- **Garde-fou contre le piège `[hidden]`** : le piège a frappé **4 fois** (`.modal-overlay`, `.toast`, `.fav-pop`
-  en v5.3.0, `.stats-custom` en v5.3.1), dont deux fois **livré** jusqu'à l'utilisateur. L'audit de la v5.3.1 a
-  relevé **~26 éléments « dormants »** portant un `display` d'auteur (`.field`, `.btn-row`, `.seg`, `.row`,
-  `.cell`…) qui casseraient `hidden` le jour où on les masquerait. Idée : un test Vitest de **contrôle statique**
-  (zéro dépendance, simple lecture des `.css` / `.js`) échouant si une classe pilotée par `hidden` pose un
-  `display` sans garde. **Non tranché** : le socle testé est aujourd'hui `core/` (logique pure) uniquement —
-  étendre les tests à la CSS est un choix de cadrage à valider.
 
 ### ⬜ Tâches créées et non faites
 **Bug pré-existant** repéré en relisant le code pendant la v5.3.2, **aucune tâche lancée** à ce jour :
@@ -271,28 +274,13 @@ course `loadAllTasks` / `loadLightTasks` en **v5.3.2** — cf. plus haut.)*
 - *Rappel (déjà documenté, pas un cosmétique)* : réenregistrer la même plage après un **échec partiel** recrée les
   demi-journées déjà posées (pas de reprise automatique).
 
-### ⬜ Outillage & sécurité — à faire plus tard
-- **Installer le plugin de revue `security-guidance`** (revue de sécurité auto à chaque édition/commit) : il est
-  **déjà activé** pour le projet dans `.claude/settings.json` (`enabledPlugins`), mais l'installation effective se
-  fait **dans un terminal `claude` interactif** — commandes non lançables depuis une session non interactive :
-  `/plugin install security-guidance@claude-plugins-official` puis `/reload-plugins`. **À faire au prochain passage
-  en terminal.**
-- **Point de sécurité à corriger** : échappement du planning importé dans `renderSchedule` — détail, chemin d'attaque
-  et correctif dans **`docs/SECURITY.md`** (faible sévérité, neutralisé aujourd'hui par la CSP MV3 par défaut ; à
-  fermer proprement à la prochaine occasion). ⚠️ **`docs/SECURITY.md` est git-ignoré** (interne, non exposé sur
-  GitHub) : présent via la synchro pCloud, **absent d'un clone GitHub neuf** — s'il manque, c'est normal.
-
 ## Prochaine action
 
-1. **Sécurité** : appliquer le correctif d'échappement de `renderSchedule` — cf. `docs/SECURITY.md`.
-2. Décider du point « favoris 1 clic vs commentaire obligatoire » ci-dessus.
-3. Décider du garde-fou `[hidden]` (test de contrôle statique) — cf. « Idées non tranchées ».
-4. **En terminal** : installer le plugin `security-guidance` (`/plugin install …` + `/reload-plugins`) — cf.
-   « Outillage & sécurité » ci-dessus.
-
-> L'ancien point « vérifier la v5.3.2 au navigateur » est **retiré** : cette version est livrée et en service
-> depuis cinq versions, et la dernière en date (**5.8.0**) a bien été vérifiée au navigateur — cf.
-> `docs/VERSIONS.md` § 5.8.0, « Notes ». Rien n'est donc en attente de vérification côté popup/config.
+1. **Vérifier la v5.8.2 au navigateur** : recharger l'extension, ouvrir la config (grille du planning,
+   import d'un export existant) et le popup (saisie manuelle, congés, Stats Perso), pour confirmer que la garde
+   `[hidden]` globale ne masque rien d'attendu.
+2. **Commiter et pousser** la v5.8.2 (`release: v5.8.2 — …`).
+3. Rien d'autre en attente côté feuille de route : bugs connus listés ci-dessus (bénins, laissés en l'état).
 
 ## Carte du code
 
@@ -315,7 +303,7 @@ Le cadrage complet est dans **`CLAUDE.md`**. Rappels clés :
    (2026-07-17). Vérifier **dans les deux sens** si le local est en retard **ou en avance** sur le remote.
 2. Node.js requis (non fourni par la synchro). `npm install` (deps = Vitest en devDependency ; `node_modules/`
    git-ignored — il peut arriver par pCloud, mais reste inutilisable sans Node).
-3. `npm test` → doit afficher `196 passed` (12 fichiers).
+3. `npm test` → doit afficher `207 passed` (13 fichiers).
 4. **Charger l'extension** : `chrome://extensions` → mode développeur → « Charger l'extension non empaquetée »
    → sélectionner le **dossier racine** (celui du `manifest.json`). Recharger avec ↻ après chaque modif ;
    console du service worker via son lien dédié.

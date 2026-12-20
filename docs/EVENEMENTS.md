@@ -10,6 +10,26 @@
 
 ---
 
+## 2026-12-20 — Piège `[hidden]` : on passe de la garde au cas par cas à une garde globale
+
+- **Contexte** : 5ᵉ occurrence du piège en v5.7.1 (`#vac-range`), deux fois livrée à l'utilisateur ; l'audit
+  de la v5.3.1 recensait ~26 classes « dormantes » posant un `display` d'auteur.
+- **Erreur brute** : aucune erreur — un bloc portant l'attribut `hidden` reste rendu (ex. v5.3.1 : `.stats-custom`
+  mesuré 668 × 44 px avec `hidden` posé).
+- **Hypothèse** : une garde `X[hidden]` ajoutée après chaque incident ne protège que `X` ; le prochain élément
+  masqué tombera à nouveau dans le piège.
+- **Action** : règle globale `[hidden] { display:none !important; }` en tête de `popup.css` et `config.css`, et
+  test statique `test/css-hidden.test.js` qui exige cette règle dans toute feuille de `src/` (v5.8.2).
+- **Résultat** : 207 tests verts ; le test rougit si la règle est retirée ou si une nouvelle feuille l'oublie.
+  Mesure au navigateur (Playwright, `getComputedStyle`) : **avant**, `#row-statusExclude` (`.row`, `display:grid`)
+  restait affiché malgré `hidden` — 6ᵉ occurrence, passée inaperçue — et 38 éléments sondés (`.field`, `.row`,
+  `.cell`, `.seg`, `.card`…) fuyaient une fois masqués ; **après**, zéro fuite et rien de bloqué masqué.
+- **Leçon** : `!important` sur `[hidden]` est sans risque ici (aucun élément n'est affiché en gardant `hidden`,
+  et aucun `style.display` n'est posé en JS) ; s'il fallait un jour afficher un élément `hidden` en CSS, retirer
+  l'attribut plutôt que contourner la règle.
+
+---
+
 ## 2026-12-11 — Une session bien écrite dans Notion reste invisible dans les Stats du jour
 
 - **Contexte** : un jeudi rattrapé le lendemain soir par saisie manuelle (session 15:20 → 16:00, créée

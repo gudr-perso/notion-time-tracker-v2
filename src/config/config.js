@@ -200,7 +200,7 @@ function renderSchedule(schedule) {
   const s = schedule && Object.keys(schedule).length ? schedule : DEFAULT_SCHEDULE;
   $('p-schedule').innerHTML = SCHED_ROWS.map(([k, lbl]) => {
     const d = s[k] || { am: null, pm: null };
-    const t = (v) => v || '';
+    const t = (v) => esc(v || ''); // échappé : le planning peut venir d'un import (cf. SECURITY.md)
     return `<div class="sched-row"><span class="sched-day">${lbl}</span>` +
       `<input type="time" data-k="${k}" data-s="am" data-i="0" value="${t(d.am?.[0])}">` +
       `<input type="time" data-k="${k}" data-s="am" data-i="1" value="${t(d.am?.[1])}">` +

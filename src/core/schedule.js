@@ -31,6 +31,25 @@ export function hasAnySchedule(schedule) {
   return Object.values(schedule).some((d) => d && (segMs(d.am) > 0 || segMs(d.pm) > 0));
 }
 
+// Valide un planning venu de l'extérieur (import de config) : ne garde que les clés de jour connues
+// et des segments [début, fin] au format HH:MM strict (00:00–23:59). Tout le reste devient null.
+// Sert aussi de barrière anti-injection : ces valeurs finissent dans des attributs HTML (config.js).
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const cleanSeg = (seg) => (Array.isArray(seg) && seg.length === 2 && seg.every((v) => typeof v === 'string' && HHMM.test(v))
+  ? [seg[0], seg[1]] : null);
+
+export function sanitizeSchedule(schedule) {
+  if (!isPlainObject(schedule)) return undefined;
+  const out = {};
+  for (const k of WEEKDAY_KEYS) {
+    if (!(k in schedule)) continue;
+    const d = schedule[k];
+    out[k] = isPlainObject(d) ? { am: cleanSeg(d.am), pm: cleanSeg(d.pm) } : { am: null, pm: null };
+  }
+  return out;
+}
+
 export function weeklyTotalHours(schedule) {
   if (!schedule) return 0;
   let ms = 0;
