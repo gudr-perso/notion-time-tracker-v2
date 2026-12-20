@@ -135,6 +135,22 @@ describe('aller-retour — planning', () => {
   });
 });
 
+describe('parseImport — planning', () => {
+  it('neutralise un horaire piégé et garde les horaires valides', () => {
+    const exp = buildExport({
+      timeDb: { id: 't', name: 'T', fields: {} }, tasksDb: { id: 'k', name: 'K', fields: {} },
+      prefs: { schedule: { mon: { am: ['"><img src=x>', '13:00'], pm: ['14:00', '18:00'] } } },
+    }, '5.8.1');
+    const out = parseImport(JSON.stringify(exp), null);
+    expect(out.prefs.schedule).toEqual({ mon: { am: null, pm: ['14:00', '18:00'] } });
+    expect(JSON.stringify(out)).not.toContain('<img');
+  });
+  it('n’ajoute pas de planning si le fichier n’en a pas', () => {
+    const exp = buildExport({ timeDb: { id: 't', name: 'T', fields: {} }, tasksDb: { id: 'k', name: 'K', fields: {} }, prefs: {} }, '5.8.1');
+    expect('schedule' in parseImport(JSON.stringify(exp), null).prefs).toBe(false);
+  });
+});
+
 describe('aller-retour', () => {
   it('buildExport puis parseImport redonne la config, token mis à part', () => {
     const cfg = {

@@ -1,3 +1,8 @@
+/* Garde globale contre le piège [hidden] : une déclaration display: d'auteur (flex, grid…) bat la règle
+   [hidden]{display:none} du navigateur et laisse visible un élément masqué. !important la rend prioritaire
+   partout ; test/css-hidden.test.js vérifie qu'elle est présente (cf. docs/EVENEMENTS.md). */
+[hidden] { display:none !important; }
+
 :root, :root[data-theme="dark"] {
   --bg-deep:#030826; --bg-elev:#0a1870; --border:#1c2470; --border-soft:#3a4ba0;
   --text:#DDE3F0; --text-muted:#7D8AAD; --cyan:#2aa6e8; --cyan-deep:#138fdb;

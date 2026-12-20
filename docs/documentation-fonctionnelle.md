@@ -166,7 +166,8 @@ Carte **« ⑥ Sauvegarde & transfert »**, en bas de la page de config, avec de
   saisir le token, le tester, puis charger les bases — bases, champs, congés et favoris se **re-sélectionnent
   automatiquement** via le même chargement qu'au premier réglage (§2.1-2.4). Un fichier invalide (mauvais
   format, version plus récente que l'extension installée, bases manquantes) affiche un message d'erreur clair
-  et n'écrit rien.
+  et n'écrit rien. Les horaires du planning contenus dans le fichier sont vérifiés : une heure invalide laisse
+  la demi-journée correspondante vide (à compléter dans la grille après l'import).
 
 **Usage visé** : transférer la configuration entre postes ou navigateurs, ou en garder une sauvegarde de
 sécurité — **au sein d'un même workspace Notion** (les bases et propriétés référencées dans le fichier doivent

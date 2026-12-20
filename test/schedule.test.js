@@ -1,6 +1,6 @@
 // test/schedule.test.js
 import { describe, it, expect } from 'vitest';
-import { scheduledMsForDate, hasAnySchedule, weeklyTotalHours, DEFAULT_SCHEDULE, segmentSpan, generateLeaveSpans, leaveDays } from '../src/core/schedule.js';
+import { scheduledMsForDate, hasAnySchedule, weeklyTotalHours, DEFAULT_SCHEDULE, segmentSpan, generateLeaveSpans, leaveDays, sanitizeSchedule } from '../src/core/schedule.js';
 
 const H = 3600_000;
 const MON = new Date(2026, 6, 13); // lundi 13 juil. 2026
@@ -96,5 +96,31 @@ describe('leaveDays', () => {
   it('un matin = 0,5 j (4 h / 8 h)', () => {
     const sp = generateLeaveSpans(DEFAULT_SCHEDULE, { fromDate: new Date(2026, 6, 13), toDate: new Date(2026, 6, 13), fromHalf: 'matin' });
     expect(leaveDays(DEFAULT_SCHEDULE, sp)).toBeCloseTo(0.5);
+  });
+});
+
+describe('sanitizeSchedule', () => {
+  it('garde un planning valide à l’identique', () => {
+    expect(sanitizeSchedule(DEFAULT_SCHEDULE)).toEqual(DEFAULT_SCHEDULE);
+  });
+  it('neutralise une valeur piégée (injection HTML) en segment null', () => {
+    const evil = { mon: { am: ['"><img src=x onerror=alert(1)>', '13:00'], pm: ['14:00', '18:00'] } };
+    expect(sanitizeSchedule(evil)).toEqual({ mon: { am: null, pm: ['14:00', '18:00'] } });
+  });
+  it('refuse les heures hors format HH:MM ou hors bornes', () => {
+    const s = { tue: { am: ['9:00', '13:00'], pm: ['14:00', '24:00'] }, wed: { am: ['09:60', '12:00'], pm: [1400, '18:00'] } };
+    expect(sanitizeSchedule(s)).toEqual({ tue: { am: null, pm: null }, wed: { am: null, pm: null } });
+  });
+  it('écarte les clés de jour inconnues et les jours mal formés', () => {
+    const s = { mon: { am: ['09:00', '12:00'], pm: null }, foo: { am: ['09:00', '12:00'] }, sun: 'x' };
+    expect(sanitizeSchedule(s)).toEqual({ mon: { am: ['09:00', '12:00'], pm: null }, sun: { am: null, pm: null } });
+  });
+  it('renvoie undefined pour une entrée qui n’est pas un objet', () => {
+    expect(sanitizeSchedule(undefined)).toBeUndefined();
+    expect(sanitizeSchedule('09:00')).toBeUndefined();
+    expect(sanitizeSchedule(['mon'])).toBeUndefined();
+  });
+  it('conserve un planning vide (la config retombe alors sur le défaut)', () => {
+    expect(sanitizeSchedule({})).toEqual({});
   });
 });
