@@ -45,6 +45,12 @@ L'onglet **Stats** est **livré en v5.2.0**.
 
 ## Features / demandes — suivi
 
+### ✅ Faites (outillage, hors release — 2026-12-20)
+- **Dépendances de dev à jour** : `npm audit fix` (6 vulnérabilités dont 1 critique sur `vite`, toutes dans la
+  chaîne de test, aucune dans l'extension livrée) + **Vitest 4.1.10 → 5.1.2** (vite 8.4.4). `npm audit` →
+  0 vulnérabilité. Aucune adaptation de `vitest.config.js` nécessaire : **207 tests verts**. Pas de bump de
+  version (rien ne change dans le paquet distribué).
+
 ### ✅ Faites (v5.8.2)
 - **Sécurité — planning importé** (point ouvert [Bas] de `docs/SECURITY.md`, fermé) : `renderSchedule`
   échappe désormais les horaires (`esc()`), et `parseImport` les valide via le nouveau `sanitizeSchedule`
@@ -279,8 +285,7 @@ course `loadAllTasks` / `loadLightTasks` en **v5.3.2** — cf. plus haut.)*
 1. **Vérifier la v5.8.2 au navigateur** : recharger l'extension, ouvrir la config (grille du planning,
    import d'un export existant) et le popup (saisie manuelle, congés, Stats Perso), pour confirmer que la garde
    `[hidden]` globale ne masque rien d'attendu.
-2. **Commiter et pousser** la v5.8.2 (`release: v5.8.2 — …`).
-3. Rien d'autre en attente côté feuille de route : bugs connus listés ci-dessus (bénins, laissés en l'état).
+2. Rien d'autre en attente côté feuille de route : bugs connus listés ci-dessus (bénins, laissés en l'état).
 
 ## Carte du code
 
